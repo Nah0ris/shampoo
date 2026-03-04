@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBMS MCQ Practice — 21CSC205P | Unit I & II</title>
+    <meta name="description"
+        content="Practice 60+ DBMS MCQ questions with instant answers and explanations. Topics: Architecture, ER Model, Relational Algebra, Normalization.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside id="sb">
+        <div class="sb-brand">
+            <div class="sb-tag">🧠 MCQ Practice</div>
+            <div class="sb-title">DBMS<br>Quiz Bank</div>
+            <div class="sb-sub">21CSC205P · Unit I + II</div>
+        </div>
+        <a class="sb-nav-link learn" href="index.html">📖 ← Learning Content</a>
+        <a class="sb-nav-link mcq active" href="mcqs.html">🧠 MCQ Practice</a>
+        <div id="sbNav"></div>
+    </aside>
+
+    <!-- MAIN -->
+    <div id="main">
+        <div class="mcq-hero-bar">
+            <h1>🧠 DBMS MCQ Practice</h1>
+            <p>60+ questions across all topics · Instant feedback · Detailed explanations · Links to study material</p>
+        </div>
+
+        <div class="mcq-score-bar" id="scoreBar">
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);">Score:</span>
+            <span class="score-chip" style="background:#dbfff0;border-color:var(--green);" id="correctChip">✓ 0
+                Correct</span>
+            <span class="score-chip" style="background:#ffe0e6;border-color:var(--red);" id="wrongChip">✗ 0 Wrong</span>
+            <span class="score-chip" style="background:#f0f0f0;" id="totalChip">📊 0 / 0 Attempted</span>
+            <button class="mbtn" onclick="document.getElementById('sb').classList.toggle('open')">☰</button>
+        </div>
+
+        <div class="topic-filter" id="filterBar"></div>
+
+        <div class="mcq-container" id="mcqContainer"></div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="data2.js"></script>
+    <script src="data3.js"></script>
+    <script>
+        // ── STATE ──
+        let totalCorrect = 0, totalWrong = 0, totalAttempted = 0;
+        const allTopics = CATS.flatMap(c => c.topics).filter(t => t.quiz && t.quiz.length);
+        const totalQs = allTopics.reduce((s, t) => s + t.quiz.length, 0);
+
+        // ── BUILD SIDEBAR ──
+        const sbNav = document.getElementById('sbNav');
+        let idx = 0;
+        CATS.forEach(cat => {
+            sbNav.innerHTML += `<div class="sb-cat">${cat.icon} ${cat.name}</div>`;
+            cat.topics.forEach(t => {
+                if (!t.quiz || !t.quiz.length) return;
+                const el = document.createElement('a');
+                el.className = 'sb-item'; el.href = `#${t.id}`;
+                el.innerHTML = `<div class="sn">${t.quiz.length}</div><div class="st">${t.title}</div>`;
+                sbNav.appendChild(el);
+            });
+        });
+
+        // ── BUILD FILTER BAR ──
+        const filterBar = document.getElementById('filterBar');
+        filterBar.innerHTML = `<div class="filter-btn active" onclick="filterTopics('all',this)">All (${totalQs})</div>`;
+        allTopics.forEach(t => {
+            filterBar.innerHTML += `<div class="filter-btn" onclick="filterTopics('${t.id}',this)">${t.icon} ${t.title.split('—')[0].trim()} (${t.quiz.length})</div>`;
+        });
+
+        // ── BUILD MCQ CONTENT ──
+        const mcqContainer = document.getElementById('mcqContainer');
+        allTopics.forEach(t => {
+            const section = document.createElement('div');
+            section.className = 'mcq-topic-section';
+            section.id = t.id;
+            section.setAttribute('data-topic', t.id);
+            section.innerHTML = `
+    <div class="mcq-topic-title">
+      ${t.icon} ${t.title}
+      <a href="index.html#card-${t.id}">📖 Study this topic →</a>
+    </div>`;
+            t.quiz.forEach((q, qi) => {
+                const qid = `${t.id}-${qi}`;
+                const optsHTML = q.opts.map((o, oi) => `
+      <div class="qopt" id="opt-${qid}-${oi}" onclick="answerMCQ('${t.id}',${qi},${oi})" data-idx="${oi}">
+        <div class="optkey">${['A', 'B', 'C', 'D'][oi]}</div><span>${o}</span>
+      </div>`).join('');
+                section.innerHTML += `
+      <div class="mcq-card" id="mcq-${qid}">
+        <div class="quiz-q"><span class="qnum">Question ${qi + 1} of ${t.quiz.length}</span>${q.q}</div>
+        <div class="quiz-opts" id="qopts-${qid}">${optsHTML}</div>
+        <div class="quiz-exp" id="qexp-${qid}"><strong>Explanation:</strong> ${q.exp}</div>
+      </div>`;
+            });
+            mcqContainer.appendChild(section);
+        });
+
+        // ── ANSWER HANDLER ──
+        function answerMCQ(tid, qIdx, optIdx) {
+            const qid = `${tid}-${qIdx}`;
+            const opts = document.querySelectorAll(`#qopts-${qid} .qopt`);
+            if (opts[0].classList.contains('answered')) return;
+
+            const topic = allTopics.find(t => t.id === tid);
+            const correct = topic.quiz[qIdx].ans;
+
+            opts.forEach(o => o.classList.add('answered'));
+            opts[correct].classList.add('correct');
+            if (optIdx !== correct) {
+                opts[optIdx].classList.add('wrong');
+                totalWrong++;
+            } else {
+                totalCorrect++;
+            }
+            totalAttempted++;
+
+            document.getElementById(`qexp-${qid}`).classList.add('show');
+            updateScore();
+        }
+
+        function updateScore() {
+            document.getElementById('correctChip').textContent = `✓ ${totalCorrect} Correct`;
+            document.getElementById('wrongChip').textContent = `✗ ${totalWrong} Wrong`;
+            document.getElementById('totalChip').textContent = `📊 ${totalAttempted} / ${totalQs} Attempted`;
+        }
+
+        // ── FILTER ──
+        function filterTopics(id, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.mcq-topic-section').forEach(s => {
+                s.style.display = (id === 'all' || s.getAttribute('data-topic') === id) ? 'block' : 'none';
+            });
+        }
+
+        // ── SCROLL TO HASH ON LOAD ──
+        if (window.location.hash) {
+            const target = document.querySelector(window.location.hash);
+            if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+        }
+    </script>
+</body>
+
+</html>

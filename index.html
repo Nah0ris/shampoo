@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DBMS Study Guide — 21CSC205P | Unit I & II</title>
+  <meta name="description"
+    content="Complete DBMS crash course covering Database Architecture, ER Model, Relational Algebra, Normalization with diagrams, SQL examples, and video tutorials.">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside id="sb">
+    <div class="sb-brand">
+      <div class="sb-tag">📘 Study Guide</div>
+      <div class="sb-title">DBMS<br>Crash Course</div>
+      <div class="sb-sub">21CSC205P · Unit I + II</div>
+    </div>
+    <a class="sb-nav-link learn active" href="index.html">📖 Learning Content</a>
+    <a class="sb-nav-link mcq" href="mcqs.html">🧠 MCQ Practice →</a>
+    <div class="xp-box">
+      <div class="xp-top"><span>🔥 Progress</span><b id="xpTxt">0 / 9 Topics Done</b></div>
+      <div class="xp-rail">
+        <div class="xp-fill" id="xpBar"></div>
+      </div>
+    </div>
+    <div id="sbNav"></div>
+  </aside>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div class="topbar">
+      <div class="tb-left"><b id="curTopic">DBMS Study Guide — Click any topic to expand ↓</b></div>
+      <div class="tb-right">
+        <div class="chip chip-y" id="streakChip">⚡ 0 done</div>
+        <a class="chip chip-g" href="mcqs.html" style="text-decoration:none;">🧠 MCQs →</a>
+        <button class="mbtn" onclick="document.getElementById('sb').classList.toggle('open')">☰</button>
+      </div>
+    </div>
+
+    <div class="content" id="contentEl"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="data2.js"></script>
+  <script src="data3.js"></script>
+  <script>
+    // ── STATE ──
+    let totalDone = 0;
+    const totalTopics = CATS.flatMap(c => c.topics).length;
+    let earnedXP = 0;
+    const totalXP = CATS.flatMap(c => c.topics).reduce((s, t) => s + t.xp, 0);
+
+    // ── BUILD SIDEBAR NAV ──
+    const sbNav = document.getElementById('sbNav');
+    let topicIdx = 0;
+    CATS.forEach(cat => {
+      sbNav.innerHTML += `<div class="sb-cat">${cat.icon} ${cat.name}</div>`;
+      cat.topics.forEach(t => {
+        const el = document.createElement('div');
+        el.className = 'sb-item'; el.id = `sbi-${t.id}`;
+        el.innerHTML = `<div class="sn">${++topicIdx}</div><div class="st">${t.title}</div><span class="sc">✓</span>`;
+        el.onclick = () => { document.getElementById(`card-${t.id}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+        sbNav.appendChild(el);
+      });
+    });
+
+    // ── BUILD MAIN CONTENT ──
+    const contentEl = document.getElementById('contentEl');
+    CATS.forEach(cat => {
+      const sec = document.createElement('div');
+      sec.className = `cat-section cc-${cat.id}`;
+      sec.innerHTML = `
+    <div class="cat-header">
+      <div class="cat-icon" style="background:${cat.bg};color:${cat.color}">${cat.icon}</div>
+      <div><div class="cat-name">${cat.name}</div><div class="cat-desc">${cat.desc}</div></div>
+    </div>
+    <div class="cat-divider"></div>`;
+      cat.topics.forEach(t => sec.appendChild(buildCard(t)));
+      contentEl.appendChild(sec);
+    });
+
+    function buildCard(t) {
+      const card = document.createElement('div');
+      card.className = 'topic-card'; card.id = `card-${t.id}`;
+      const tabsHTML = t.tabs.map((tb, i) =>
+        `<div class="tab ${i === 0 ? 'active-tab' : ''}" onclick="switchTab('${t.id}','${tb.replace(/'/g, "\\'")}',this)">${tb}</div>`
+      ).join('');
+      const panelsHTML = t.tabs.map((tb, i) =>
+        `<div class="tab-panel ${i === 0 ? 'show' : ''}" id="panel-${t.id}-${tb.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '')}">${t.content[tb]}</div>`
+      ).join('');
+      // YouTube embeds
+      let ytHTML = '';
+      if (t.yt && t.yt.length) {
+        ytHTML = `<div class="yt-sec"><div class="yt-hdr">🎥 Video Tutorials — Watch & Learn</div><div class="yt-grid">${t.yt.map(v => `
+        <div class="yt-card">
+          <iframe src="https://www.youtube.com/embed/${v.id}" title="${v.title}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+          <div class="yt-info"><div class="yt-nm">${v.title}</div><div class="yt-ch">📺 ${v.ch}</div></div>
+        </div>`).join('')
+          }</div></div>`;
+      }
+      card.innerHTML = `
+    <div class="tc-head" onclick="toggleCard('${t.id}')">
+      <div class="tc-icon" style="background:${t.bg}">${t.icon}</div>
+      <div class="tc-meta">
+        <div class="tc-title">${t.title}</div>
+        <div class="tc-sub">${t.tabs.length} subtopics · ${t.quiz ? t.quiz.length : 0} MCQs · ${t.xp} XP</div>
+      </div>
+      <div class="tc-badges">
+        <span class="bdg bdg-xp">+${t.xp} XP</span>
+        <span class="bdg bdg-done" id="bdone-${t.id}">✓ Done</span>
+      </div>
+      <span class="chevron">▾</span>
+    </div>
+    <div class="tc-body" id="body-${t.id}">
+      <div class="tc-inner">
+        <div class="tab-bar">${tabsHTML}</div>
+        <div id="panels-${t.id}">${panelsHTML}</div>
+        ${ytHTML}
+        <div class="done-row">
+          <button class="done-btn" id="dbtn-${t.id}" onclick="markDone('${t.id}',${t.xp})">☐ Mark as Done (+${t.xp} XP)</button>
+          <a class="mcq-link" href="mcqs.html#${t.id}">🧠 Practice ${t.quiz ? t.quiz.length : 0} MCQs →</a>
+          <span class="xp-msg" id="xpmsg-${t.id}"></span>
+        </div>
+      </div>
+    </div>`;
+      return card;
+    }
+
+    // ── INTERACTIONS ──
+    let activeCard = null;
+    function toggleCard(id) {
+      const card = document.getElementById(`card-${id}`);
+      const isOpen = card.classList.contains('open');
+      if (activeCard && activeCard !== id) {
+        document.getElementById(`card-${activeCard}`).classList.remove('open');
+        document.getElementById(`sbi-${activeCard}`).classList.remove('active');
+      }
+      card.classList.toggle('open', !isOpen);
+      document.getElementById(`sbi-${id}`).classList.toggle('active', !isOpen);
+      activeCard = isOpen ? null : id;
+      if (!isOpen) document.getElementById('curTopic').textContent = card.querySelector('.tc-title').textContent;
+    }
+
+    function switchTab(tid, tabName, el) {
+      el.closest('.tc-inner').querySelectorAll('.tab').forEach(t => t.classList.remove('active-tab'));
+      el.classList.add('active-tab');
+      const panels = document.getElementById(`panels-${tid}`);
+      panels.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('show'));
+      const safeId = tabName.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+      document.getElementById(`panel-${tid}-${safeId}`).classList.add('show');
+    }
+
+    function markDone(tid, xp) {
+      const btn = document.getElementById(`dbtn-${tid}`);
+      if (btn.disabled) return;
+      btn.textContent = '✓ Completed!'; btn.disabled = true;
+      btn.classList.add('pop'); setTimeout(() => btn.classList.remove('pop'), 300);
+      document.getElementById(`bdone-${tid}`).style.display = 'inline-block';
+      document.getElementById(`xpmsg-${tid}`).textContent = `+${xp} XP!`;
+      document.getElementById(`card-${tid}`).classList.add('done-card');
+      document.getElementById(`sbi-${tid}`).classList.add('done');
+      totalDone++; earnedXP += xp;
+      document.getElementById('streakChip').textContent = `⚡ ${totalDone} done`;
+      const pct = (earnedXP / totalXP * 100);
+      document.getElementById('xpBar').style.width = pct + '%';
+      document.getElementById('xpTxt').textContent = `${totalDone} / ${totalTopics} Topics Done`;
+    }
+
+    // Open first card
+    toggleCard(CATS[0].topics[0].id);
+  </script>
+</body>
+
+</html>
